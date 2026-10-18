@@ -1,0 +1,23 @@
+# Android Studio проект: app/DeskFan
+.gradle/
+.kotlin/
+.idea/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+*.iml
+*.hprof
+
+# Сборки и ключи подписи
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+
+# Прошивка: firmware/
+*.elf
+*.bin
+*.map
