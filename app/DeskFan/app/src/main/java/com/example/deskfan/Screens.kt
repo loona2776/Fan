@@ -5,7 +5,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,9 +38,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -47,6 +53,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
@@ -198,6 +206,7 @@ fun ScanScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ControlScreen(
     deviceName: String,
@@ -205,6 +214,8 @@ fun ControlScreen(
     onSpeedChange: (Int) -> Unit,
     light: Boolean,
     onLightChange: (Boolean) -> Unit,
+    lightColor: Int,
+    onLightColorChange: (Int) -> Unit,
     connecting: Boolean,
     onCancel: () -> Unit,
     onDisconnect: () -> Unit
@@ -213,6 +224,8 @@ fun ControlScreen(
     val contentAlpha by animateFloatAsState(if (connecting) 0.45f else 1f, tween(300), label = "contentAlpha")
     val on = speed > 0
     val showMill = LocalConfiguration.current.screenHeightDp >= 740
+    var showColor by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
 
     ScreenColumn {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -301,15 +314,25 @@ fun ControlScreen(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Surface(
-                        onClick = { onLightChange(!light) },
-                        enabled = !connecting,
                         shape = RoundedCornerShape(26.dp),
                         color = c.lampBg,
                         border = BorderStroke(1.dp, c.lampBorder),
                         modifier = Modifier
                             .size(76.dp)
                             .windowGlow { c.glow }
-                            .semantics { contentDescription = if (light) "Подсветка включена" else "Подсветка выключена" }
+                            .semantics {
+                                contentDescription = (if (light) "Подсветка включена" else "Подсветка выключена") +
+                                    ". Удерживайте, чтобы выбрать цвет"
+                            }
+                            .clip(RoundedCornerShape(26.dp))
+                            .combinedClickable(
+                                enabled = !connecting,
+                                onClick = { onLightChange(!light) },
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    showColor = true
+                                }
+                            )
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             WindowIcon(c.glass, c.windowStroke, Modifier.size(width = 36.dp, height = 50.dp))
@@ -325,6 +348,17 @@ fun ControlScreen(
             MillSilhouette(c, Modifier.align(Alignment.CenterHorizontally).size(120.dp))
         }
         GithubFooter()
+
+        if (showColor) {
+            LightColorSheet(
+                initial = lightColor,
+                onColorChange = { rgb ->
+                    onLightColorChange(rgb)
+                    if (!light) onLightChange(true)
+                },
+                onDismiss = { showColor = false }
+            )
+        }
     }
 }
 

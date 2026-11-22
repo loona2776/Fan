@@ -34,8 +34,10 @@ object DeskFanProtocol {
     val SERVICE_UUID: UUID = UUID.fromString("7a1f0001-3c2e-4b6a-9d1e-5f0a8c4d2e10")
     val SPEED_UUID: UUID = UUID.fromString("7a1f0002-3c2e-4b6a-9d1e-5f0a8c4d2e10")
     val LIGHT_UUID: UUID = UUID.fromString("7a1f0003-3c2e-4b6a-9d1e-5f0a8c4d2e10")
+    val COLOR_UUID: UUID = UUID.fromString("7a1f0004-3c2e-4b6a-9d1e-5f0a8c4d2e10")
     val CCCD_UUID: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
     const val NAME_PREFIX = "DeskFan"
+    const val DEFAULT_COLOR = 0xF2B04A
 }
 
 data class FoundDevice(val name: String, val address: String, val rssi: Int)
@@ -82,12 +84,14 @@ class BleManager(private val context: Context) {
     private var gatt: BluetoothGatt? = null
     private var speedChar: BluetoothGattCharacteristic? = null
     private var lightChar: BluetoothGattCharacteristic? = null
+    private var colorChar: BluetoothGattCharacteristic? = null
     private var userDisconnect = false
     private var disconnectWhenIdle = false
     private var highPriority = false
 
     private var pendingSpeed: Int? = null
     private var pendingLight: Boolean? = null
+    private var pendingColor: Int? = null
     private var writing = false
     private var lastUserSpeedAt = 0L
     private var lastWriteAt = 0L
@@ -129,6 +133,8 @@ class BleManager(private val context: Context) {
     var speed by mutableIntStateOf(0)
         private set
     var light by mutableStateOf(false)
+        private set
+    var lightColor by mutableIntStateOf(DeskFanProtocol.DEFAULT_COLOR)
         private set
 
     fun hasPermissions(): Boolean = requiredPermissions().all {
@@ -295,8 +301,10 @@ class BleManager(private val context: Context) {
         gatt = null
         speedChar = null
         lightChar = null
+        colorChar = null
         pendingSpeed = null
         pendingLight = null
+        pendingColor = null
         writing = false
         light = false
         link = Link.Idle
@@ -338,6 +346,18 @@ class BleManager(private val context: Context) {
         }
     }
 
+    fun sendColor(rgb: Int) {
+        if (disconnectWhenIdle) return
+        val value = rgb and 0xFFFFFF
+        lightColor = value
+        if (colorChar != null) {
+            pendingColor = value
+            setPriority(true)
+            scheduleRelax()
+            flush()
+        }
+    }
+
     private fun setPriority(high: Boolean) {
         val g = gatt ?: return
         if (highPriority == high) return
@@ -356,7 +376,7 @@ class BleManager(private val context: Context) {
     private fun flush() {
         val g = gatt ?: return
         if (link != Link.Connected) return
-        if (pendingLight == null && pendingSpeed == null) return
+        if (pendingLight == null && pendingColor == null && pendingSpeed == null) return
         if (writing && SystemClock.uptimeMillis() - lastWriteAt > WRITE_STALL_MS) writing = false
         if (writing) return
 
@@ -378,6 +398,20 @@ class BleManager(private val context: Context) {
             return
         }
 
+        val colorValue = pendingColor
+        val colorCh = colorChar
+        if (colorValue != null && colorCh != null) {
+            pendingColor = null
+            val bytes = byteArrayOf(
+                (colorValue shr 16).toByte(), (colorValue shr 8).toByte(), colorValue.toByte()
+            )
+            if (!writeBytes(g, colorCh, bytes)) {
+                if (pendingColor == null) pendingColor = colorValue
+                main.postDelayed(flushRunnable, WRITE_RETRY_MS)
+            }
+            return
+        }
+
         val speedValue = pendingSpeed ?: return
         val speedCh = speedChar ?: return
         pendingSpeed = null
@@ -387,10 +421,12 @@ class BleManager(private val context: Context) {
         }
     }
 
-    private fun writeByte(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: Int): Boolean {
+    private fun writeByte(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: Int): Boolean =
+        writeBytes(g, ch, byteArrayOf(value.toByte()))
+
+    private fun writeBytes(g: BluetoothGatt, ch: BluetoothGattCharacteristic, bytes: ByteArray): Boolean {
         writing = true
         lastWriteAt = SystemClock.uptimeMillis()
-        val bytes = byteArrayOf(value.toByte())
         val ok = if (Build.VERSION.SDK_INT >= 33) {
             g.writeCharacteristic(ch, bytes, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) ==
                 BluetoothStatusCodes.SUCCESS
@@ -438,6 +474,7 @@ class BleManager(private val context: Context) {
                 }
                 speedChar = ch
                 lightChar = service?.getCharacteristic(DeskFanProtocol.LIGHT_UUID)
+                colorChar = service?.getCharacteristic(DeskFanProtocol.COLOR_UUID)
                 enableNotifications(g, ch)
             }
         }
@@ -476,7 +513,7 @@ class BleManager(private val context: Context) {
                 if (g != gatt) return@post
                 writing = false
                 flush()
-                if (disconnectWhenIdle && !writing && pendingSpeed == null && pendingLight == null) {
+                if (disconnectWhenIdle && !writing && pendingSpeed == null && pendingLight == null && pendingColor == null) {
                     finishDisconnectNow()
                 }
             }
@@ -508,9 +545,17 @@ class BleManager(private val context: Context) {
         main.post {
             if (g != gatt) return@post
             val ok = status == BluetoothGatt.GATT_SUCCESS && value.isNotEmpty()
-            if (ch.uuid == DeskFanProtocol.LIGHT_UUID) {
-                if (ok) light = (value[0].toInt() and 0xFF) != 0
+            if (ch.uuid == DeskFanProtocol.COLOR_UUID) {
+                if (status == BluetoothGatt.GATT_SUCCESS && value.size >= 3) {
+                    val rgb = ((value[0].toInt() and 0xFF) shl 16) or
+                        ((value[1].toInt() and 0xFF) shl 8) or (value[2].toInt() and 0xFF)
+                    if (rgb != 0) lightColor = rgb
+                }
                 finishConnect(g)
+            } else if (ch.uuid == DeskFanProtocol.LIGHT_UUID) {
+                if (ok) light = (value[0].toInt() and 0xFF) != 0
+                val colorCh = colorChar
+                if (colorCh == null || !g.readCharacteristic(colorCh)) finishConnect(g)
             } else {
                 if (ok) speed = (value[0].toInt() and 0xFF).coerceIn(0, 100)
                 val lightCh = lightChar

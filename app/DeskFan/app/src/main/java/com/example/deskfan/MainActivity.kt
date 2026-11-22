@@ -182,6 +182,8 @@ fun DeskFanApp(ble: BleManager, onEnable: () -> Unit, onOpenSettings: () -> Unit
                     onSpeedChange = ble::sendSpeed,
                     light = ble.light,
                     onLightChange = ble::sendLight,
+                    lightColor = ble.lightColor,
+                    onLightColorChange = ble::sendColor,
                     connecting = ble.link == Link.Connecting,
                     onCancel = ble::cancelConnect,
                     onDisconnect = ble::disconnect
