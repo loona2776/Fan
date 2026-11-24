@@ -14,7 +14,7 @@ Visual representation of proportional, integral and differential gain factor.
 
 # Code to realization gain factor
 
-<img width="480" height="206" alt="7iYMnkTUKffnDtR7bj32p-K7cYHg72ZmkKdeUc58rLSSd7OcRuQ7qSc9E4HQljAp8-VvH1AvIu8ES0bQi1IXPlB-" src="https://github.com/user-attachments/assets/1bdd57b6-2fc4-4d09-abdd-74ec22da7466" />
+<img width="700" height="206" alt="7iYMnkTUKffnDtR7bj32p-K7cYHg72ZmkKdeUc58rLSSd7OcRuQ7qSc9E4HQljAp8-VvH1AvIu8ES0bQi1IXPlB-" src="https://github.com/user-attachments/assets/1bdd57b6-2fc4-4d09-abdd-74ec22da7466" />
 
 1) The proportional part (err) shows the current difference between the engine speed and the set speed.
 2) The differential part (D) looks at the difference between the current discrepancy and the discrepancy for the previous period, divided by the period itself - how much the error increases or decreases over time.
