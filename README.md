@@ -1,6 +1,7 @@
 # Math
 This branch dedicated mathematics our fan
 
+#Circuit of regulator 
 <img width="480" height="375" alt="1ZU4NN06lIfDJK1kiUSfgWpvzPWW1O64cROpXcPg4BySkdVVBqW_3pbYv3_KALh8rUfgtOHmaERsS81bz3zSVOmo" src="https://github.com/user-attachments/assets/98b0acff-da25-4d45-800d-649ae908add1" />
 
 
