@@ -3,4 +3,4 @@ This project was developed by amateur students. All information is located in th
 Here will be presented by minimum information necessary for understanding.
 
 # Schematic DeskFan:
-<img width="1169" height="827" alt="СхемаUpDate" src="(https://github.com/loona2776/Fan/blob/853062f834d28f9001d5897056526099ae221816/Schematic.png)" />
+<img width="1169" height="827" alt="СхемаUpDate" src="https://github.com/loona2776/Fan/blob/circuit-engineering/Schematic.png" />
