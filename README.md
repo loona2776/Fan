@@ -20,3 +20,7 @@ Visual representation of proportional, integral and differential gain factor.
 2) The differential part (D) looks at the difference between the current discrepancy and the discrepancy for the previous period, divided by the period itself - how much the error increases or decreases over time.
 3) The integral part shows the total difference between all achieved levels and the set one.
 * We want all the parts to be equal to 0
+
+# Settings PID
+
+<img width="500" height="206" alt="Code PID" src="https://github.com/user-attachments/assets/cb6918ea-e7a1-4f0f-b0aa-1c86073d6b5f" />
