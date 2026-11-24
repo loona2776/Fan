@@ -23,4 +23,4 @@ Visual representation of proportional, integral and differential gain factor.
 
 # Settings PID
 
-<img width="500" height="206" alt="Code PID" src="https://github.com/user-attachments/assets/cb6918ea-e7a1-4f0f-b0aa-1c86073d6b5f" />
+<img width="300" height="206" alt="Code PID" src="https://github.com/user-attachments/assets/cb6918ea-e7a1-4f0f-b0aa-1c86073d6b5f" />
