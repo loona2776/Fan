@@ -7,7 +7,7 @@ This branch is intended for schematic
 
 
 
-|**№**#  |  **Designation**        |**Conut**|**Nominal value**                 |**Body**     |**Description**              |
+|**№**  |  **Designation**        |**Conut**|**Nominal value**                 |**Body**     |**Description**              |
 |:-----:|:-----------------------:|:-------:|:--------------------------------:|:-----------:|:---------------------------:|
 |   1   |R1                       |1        |220 Ohm, 0.25W, 5%                |THT axial    |Resistor                     |
 |   2   |R2, R3, R4               |3        |10 kOhm, 0.5W, 5%                 |THT axial    |Resistor                     |
