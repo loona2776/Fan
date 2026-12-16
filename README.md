@@ -8,7 +8,7 @@ This branch is intended for schematic
 
 
 |   #  |  Designation  |     Conut     |
-|-----:|--------------:center|--------------:|
+|-----:|:--------------:|--------------:|
 |   1  |     R1        |               |
 |   2  |     R2, R3, R4|               |
 |   3  |    R5, R8, R11|               |
