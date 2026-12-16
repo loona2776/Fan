@@ -1,12 +1,12 @@
 
 # Fan
-This branch is intended for schematic and component table
+This branch is intended for _schematic_ and component table
 
 # Schematic
 <img width="1169" height="827" alt="СхемаUpDate" src="https://github.com/loona2776/Fan/blob/circuit-engineering/Schematic.png" />
 
 
-# `Component table`
+# Component table
 |**№**  |  **Designation**        |**Conut**|**Nominal value**                 |**Body**     |**Description**              |
 |:-----:|:-----------------------:|:-------:|:--------------------------------:|:-----------:|:---------------------------:|
 |   1   |R1                       |1        |220 Ohm, 0.25W, 5%                |THT axial    |Resistor                     |
