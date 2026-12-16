@@ -11,4 +11,4 @@ Here will be presented by minimum information necessary for understanding.
 
 The feedback signal enters the regulator, passes through three parts and goes to the output.
 
-About of gain factor and code realiz in branch [math](https://github.com/loona2776/Fan/tree/math)
+About of gain factor, code realization and PID settings in branch [math](https://github.com/loona2776/Fan/tree/math)
