@@ -7,4 +7,9 @@ This branch is intended for schematic
 
 
 
-[DeskFan_BOM.xlsx](https://github.com/user-attachments/files/36471021/DeskFan_BOM.xlsx)
+| Rank | THING-TO-RANK |
+|-----:|---------------|
+|     1|               |
+|     2|               |
+|     3|               |
+
