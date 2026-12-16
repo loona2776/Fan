@@ -10,4 +10,5 @@ Here will be presented by minimum information necessary for understanding.
 <img width="480" height="375" alt="Schematic regulator" src="https://github.com/user-attachments/assets/98b0acff-da25-4d45-800d-649ae908add1" />
 
 The feedback signal enters the regulator, passes through three parts and goes to the output.
-About of gain factor and code realiz in branch math 
+
+About of gain factor and code realiz in branch [math]([url](https://github.com/loona2776/Fan/tree/math)) 
