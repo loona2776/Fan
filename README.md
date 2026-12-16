@@ -5,7 +5,7 @@ Here will be presented by minimum information necessary for understanding.
 # Schematic DeskFan:
 <img width="1169" height="827" alt="СхемаUpDate" src="https://github.com/loona2776/Fan/blob/circuit-engineering/Schematic.png" />
 
-About of a component table in branch [circuit-engineering](https://github.com/loona2776/Fan/tree/circuit-engineering)
+About of a **component table** in branch [circuit-engineering](https://github.com/loona2776/Fan/tree/circuit-engineering)
 
 # Circuit of regulator 
 
