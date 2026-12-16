@@ -1,6 +1,6 @@
 
 # Fan
-This branch is intended for _schematic_ and component table
+This branch is intended [for](url) _schematic_ and _component table_
 
 # Schematic
 <img width="1169" height="827" alt="СхемаUpDate" src="https://github.com/loona2776/Fan/blob/circuit-engineering/Schematic.png" />
