@@ -1,4 +1,3 @@
-
 # Fan
 This branch is intended for _schematic_ and _component table_
 
