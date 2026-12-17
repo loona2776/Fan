@@ -106,17 +106,6 @@ Service UUID: `7a1f0001-3c2e-4b6a-9d1e-5f0a8c4d2e10`
 | `LIGHT`        | `7a1f0003-3c2e-4b6a-9d1e-5f0a8c4d2e10` | read, write               | `uint8`, `0` or `1`    | Backlight off or on                                   |
 | `COLOR`        | `7a1f0004-3c2e-4b6a-9d1e-5f0a8c4d2e10` | read, write               | 3 bytes: R, G, B       | Backlight color, applied immediately if the light is on |
 
-## Project structure
-
-```text
-.
-├── app/DeskFan/
-├── firmware/deskfan/
-├── docs/ 
-├── .gitignore
-└── README.md
-```
-
 ## License
 
 MIT, see the license in [`main`](../../tree/main).
