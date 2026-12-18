@@ -1,3 +1,3 @@
 # Fan
 
-This branch is a 
+This branch is intended for 3D model's our Fan
