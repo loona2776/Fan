@@ -1,4 +1,6 @@
 # The preface
+
+<div align="center">
 This project was developed by amateur students. All information is located in the relevant branches of the project. 
 Here will be presented by minimum information necessary for understanding.
 
