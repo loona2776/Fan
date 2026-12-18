@@ -11,13 +11,10 @@ static const bool RESET_ON_DISCONNECT = false;
 static const uint8_t PIN_LED_R = 19;
 static const uint8_t PIN_LED_G = 18;
 static const uint8_t PIN_LED_B = 21;
-static const uint8_t PIN_MOTOR = 23;
-static const uint8_t PIN_HALL  = 14;
 
 static const uint8_t CH_R = 0;
 static const uint8_t CH_G = 1;
 static const uint8_t CH_B = 2;
-static const uint8_t CH_MOTOR = 4;
 
 static const uint32_t LED_FREQ = 5000;
 static const uint8_t LED_BITS = 8;
@@ -26,57 +23,18 @@ static const uint8_t LIGHT_R = 255;
 static const uint8_t LIGHT_G = 110;
 static const uint8_t LIGHT_B = 20;
 
-static const uint32_t MOTOR_FREQ = 20000;
-static const uint8_t MOTOR_BITS = 10;
-static const uint32_t MOTOR_DUTY_MAX = (1 << MOTOR_BITS) - 1;
-
-static const bool CLOSED_LOOP = true;
-static const bool STALL_PROTECTION = true;
-static const bool LOG_RPM = true;
-
-static const uint8_t HALL_PULSES_PER_REV = 2;
-static const uint32_t HALL_MIN_PULSE_US = 1000;
-
-static const float DUTY_MIN = 0.25f;
-static const float DUTY_START = 0.40f;
-static const uint32_t KICK_MS = 150;
-
-static const float RPM_MIN_TARGET = 800.0f;
-static const float RPM_MAX_TARGET = 2800.0f;
-
-static const float PID_KP = 1.0f;
-static const float PID_KI = 1.0f;
-static const float PID_KD = 1.0f;
-static const float PID_OUT_MAX = 255.0f;
-static const float PID_OUT_MIN = DUTY_MIN * PID_OUT_MAX;
-
-static const uint32_t PID_PERIOD_MS = 100;
-static const uint32_t STALL_MS = 1500;
+static const float RPM_MIN_TARGET = 50.51f;
+static const float RPM_MAX_TARGET = 1000.0f;
 
 NimBLECharacteristic* speedChar = nullptr;
 NimBLECharacteristic* lightChar = nullptr;
 NimBLECharacteristic* colorChar = nullptr;
 volatile uint8_t currentSpeed = 0;
+uint8_t lastSpeed = 0;
 bool lightOn = false;
 uint8_t lightR = LIGHT_R;
 uint8_t lightG = LIGHT_G;
 uint8_t lightB = LIGHT_B;
-
-volatile uint32_t pulseCount = 0;
-volatile uint32_t lastPulseUs = 0;
-
-bool motorRunning = false;
-bool kickDone = false;
-uint8_t lastSpeed = 0;
-float duty = 0.0f;
-float pidIntegral = 0.0f;
-float pidPrevError = 0.0f;
-bool pidPrimed = false;
-float rpm = 0.0f;
-uint32_t kickUntilMs = 0;
-uint32_t lastMeasureMs = 0;
-uint32_t lastPulseMs = 0;
-uint32_t prevCount = 0;
 
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
 void ledInit(uint8_t pin, uint8_t channel, uint32_t freq, uint8_t bits) {
@@ -93,7 +51,148 @@ void ledInit(uint8_t pin, uint8_t channel, uint32_t freq, uint8_t bits) {
 void ledSet(uint8_t pin, uint8_t channel, uint32_t duty) {
   ledcWrite(channel, duty);
 }
+void analogWrite(uint8_t pin, int value) {
+  static bool attached = false;
+  if (!attached) {
+    ledcSetup(4, 1000, 8);
+    ledcAttachPin(pin, 4);
+    attached = true;
+  }
+  ledcWrite(4, value);
+}
 #endif
+
+int koef(int RPM) {
+  if (RPM <= 75)
+  {
+    return 259;
+  }
+  else if (RPM <= 150)
+  {
+    return 158;
+  }
+  else if (RPM <= 250)
+  {
+    return 488;
+  }
+  else if (RPM <= 350)
+  {
+    return 1003;
+  }
+  else if (RPM <= 450)
+  {
+    return 1007;
+  }
+  else if (RPM <= 550)
+  {
+    return 274;
+  }
+  else if (RPM <= 650)
+  {
+    return 380;
+  }
+  else
+  {
+    return 1000;
+  }
+}
+const int outputPin = 23;
+const int hallPin = 14;
+
+const float t_d = 0.1;
+
+const int minimum = 0;
+const int maximum = 255;
+int zeroRPM = 51;
+int targetRPM = 60;
+float targetRPC = (targetRPM*t_d)/60;
+
+int m_c = 4;
+
+float k_p = koef(targetRPM);
+const float k_i = 3.2;
+const float k_d = 1.6;
+
+volatile unsigned int pulseCount = 0;
+unsigned long lastTime = 0;
+float currentRPC = 0;
+
+const float pulsesToRPC = 0.1 / t_d; 
+
+void regulatorSetup() {
+  pinMode(outputPin, OUTPUT);
+  pinMode(hallPin, INPUT);
+  Serial.begin(115200);
+  
+  attachInterrupt(digitalPinToInterrupt(hallPin), countPulse, RISING);    
+}
+
+void regulatorLoop() {
+  unsigned long now = millis();
+  if (now - lastTime >= t_d*1000) {
+    noInterrupts();
+    unsigned int count = pulseCount;
+    pulseCount = 0;
+    interrupts();
+
+    currentRPC = count * pulsesToRPC / m_c;    
+
+    int result = computePID(currentRPC, targetRPC, k_p, k_i, k_d, t_d, minimum, maximum);
+
+    if (result < 18){
+      result = 18;
+    }
+
+    analogWrite(outputPin, result);
+
+    lastTime = now;
+    
+    Serial.print("RPC: "); Serial.print(currentRPC*600);
+    Serial.print(" Target: "); Serial.print(targetRPC*600);
+    Serial.print(" PWM: "); Serial.println(result);
+  }
+}
+
+void countPulse() {
+  pulseCount++;
+}
+
+int computePID(float input, float setpoint, float kp, float ki, float kd, float dt, int minOut, int maxOut) {
+  float err = setpoint - input;
+  static float integral = 0, prevErr = 0;
+  integral = constrain(integral + err * dt * ki, minOut, maxOut);
+  float D = (err - prevErr) / dt;
+  prevErr = err;
+  return constrain(err * kp + integral + D * kd, minOut, maxOut);
+}
+
+void setTargetSpeed(uint8_t speed) {
+  targetRPM = (int)((RPM_MAX_TARGET-RPM_MIN_TARGET) * speed / 100.0f + RPM_MIN_TARGET);
+  targetRPC = (targetRPM*t_d)/60;
+  k_p = koef(targetRPM);
+}
+
+void motorUpdate() {
+  uint8_t speed = currentSpeed;
+
+  if (speed != lastSpeed) {
+    bool wasStopped = lastSpeed == 0;
+    lastSpeed = speed;
+    if (speed == 0) {
+      analogWrite(outputPin, 0);
+    } else {
+      setTargetSpeed(speed);
+      if (wasStopped) {
+        noInterrupts();
+        pulseCount = 0;
+        interrupts();
+        lastTime = millis();
+      }
+    }
+  }
+
+  if (speed > 0) regulatorLoop();
+}
 
 void setRgb(uint8_t r, uint8_t g, uint8_t b) {
   ledSet(PIN_LED_R, CH_R, r);
@@ -106,141 +205,6 @@ void initLight() {
   ledInit(PIN_LED_G, CH_G, LED_FREQ, LED_BITS);
   ledInit(PIN_LED_B, CH_B, LED_FREQ, LED_BITS);
   setRgb(0, 0, 0);
-}
-
-void IRAM_ATTR onHallPulse() {
-  uint32_t now = micros();
-  if (now - lastPulseUs < HALL_MIN_PULSE_US) return;
-  lastPulseUs = now;
-  pulseCount++;
-}
-
-void setMotorDuty(float value) {
-  value = constrain(value, 0.0f, 1.0f);
-  ledSet(PIN_MOTOR, CH_MOTOR, (uint32_t)(value * MOTOR_DUTY_MAX + 0.5f));
-}
-
-void initMotor() {
-  pinMode(PIN_MOTOR, OUTPUT);
-  digitalWrite(PIN_MOTOR, LOW);
-  ledInit(PIN_MOTOR, CH_MOTOR, MOTOR_FREQ, MOTOR_BITS);
-  setMotorDuty(0.0f);
-  pinMode(PIN_HALL, INPUT);
-  attachInterrupt(digitalPinToInterrupt(PIN_HALL), onHallPulse, RISING);
-}
-
-float openLoopDuty(uint8_t speed) {
-  return DUTY_MIN + (1.0f - DUTY_MIN) * (speed - 1) / 99.0f;
-}
-
-float targetRpm(uint8_t speed) {
-  return RPM_MIN_TARGET + (RPM_MAX_TARGET - RPM_MIN_TARGET) * (speed - 1) / 99.0f;
-}
-
-void resetPID(float startOutput) {
-  pidIntegral = startOutput;
-  pidPrevError = 0.0f;
-  pidPrimed = false;
-}
-
-float computePID(float input, float setpoint, float kp, float ki, float kd, float dt, float minOut, float maxOut) {
-  float err = setpoint - input;
-  if (!pidPrimed) {
-    pidPrevError = err;
-    pidPrimed = true;
-  }
-  pidIntegral = constrain(pidIntegral + err * dt * ki, minOut, maxOut);
-  float d = (err - pidPrevError) / dt;
-  pidPrevError = err;
-  return constrain(err * kp + pidIntegral + d * kd, minOut, maxOut);
-}
-
-void stopMotor() {
-  motorRunning = false;
-  kickDone = false;
-  duty = 0.0f;
-  resetPID(0.0f);
-  rpm = 0.0f;
-  setMotorDuty(0.0f);
-}
-
-void startMotor() {
-  uint32_t now = millis();
-  motorRunning = true;
-  kickDone = false;
-  duty = CLOSED_LOOP ? DUTY_START : openLoopDuty(currentSpeed);
-  resetPID(DUTY_START * PID_OUT_MAX);
-  kickUntilMs = now + KICK_MS;
-  lastPulseMs = now + KICK_MS;
-  setMotorDuty(1.0f);
-}
-
-void handleStall() {
-  Serial.println("[FAN] нет импульсов датчика Холла, мотор остановлен");
-  stopMotor();
-  currentSpeed = 0;
-  lastSpeed = 0;
-  if (speedChar != nullptr) {
-    speedChar->setValue((uint8_t)0);
-    speedChar->notify();
-  }
-}
-
-void motorUpdate() {
-  uint8_t speed = currentSpeed;
-  uint32_t now = millis();
-
-  if (speed != lastSpeed) {
-    bool wasStopped = lastSpeed == 0;
-    lastSpeed = speed;
-    if (speed == 0) {
-      stopMotor();
-    } else if (wasStopped) {
-      startMotor();
-    } else if (!CLOSED_LOOP) {
-      duty = openLoopDuty(speed);
-      if (kickDone) setMotorDuty(duty);
-    }
-  }
-
-  if (!motorRunning) return;
-
-  if (!kickDone) {
-    if ((int32_t)(now - kickUntilMs) < 0) return;
-    kickDone = true;
-    prevCount = pulseCount;
-    lastMeasureMs = now;
-    setMotorDuty(duty);
-    return;
-  }
-
-  uint32_t dt = now - lastMeasureMs;
-  if (dt < PID_PERIOD_MS) return;
-
-  uint32_t count = pulseCount;
-  uint32_t delta = count - prevCount;
-  prevCount = count;
-  lastMeasureMs = now;
-
-  rpm = delta * 60000.0f / ((float)HALL_PULSES_PER_REV * dt);
-  if (delta > 0) lastPulseMs = now;
-
-  if (STALL_PROTECTION && delta == 0 && (int32_t)(now - lastPulseMs) > (int32_t)STALL_MS) {
-    handleStall();
-    return;
-  }
-
-  if (CLOSED_LOOP) {
-    float target = targetRpm(speed);
-    float out = computePID(rpm, target, PID_KP, PID_KI, PID_KD, dt / 1000.0f, PID_OUT_MIN, PID_OUT_MAX);
-    duty = out / PID_OUT_MAX;
-    setMotorDuty(duty);
-    if (LOG_RPM) {
-      Serial.printf("[FAN] %4.0f об/мин (цель %4.0f), ШИМ %3.0f%%\n", rpm, target, duty * 100.0f);
-    }
-  } else if (LOG_RPM) {
-    Serial.printf("[FAN] %4.0f об/мин, ШИМ %3.0f%%\n", rpm, duty * 100.0f);
-  }
 }
 
 void applySpeed(uint8_t speed) {
@@ -327,10 +291,10 @@ class ServerCallbacks : public NimBLEServerCallbacks {
 };
 
 void setup() {
-  Serial.begin(115200);
+  regulatorSetup();
   delay(500);
 
-  initMotor();
+  analogWrite(outputPin, 0);
   initLight();
 
   uint64_t chip = ESP.getEfuseMac();
