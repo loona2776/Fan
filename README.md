@@ -5,7 +5,7 @@ Here will be presented by minimum information necessary for understanding.
 
 <div align="center">
   
-[Body](https://github.com/loona2776/Fan/tree/body) [Code](https://github.com/loona2776/Fan/tree/code)
+[Body](https://github.com/loona2776/Fan/tree/body), [Code](https://github.com/loona2776/Fan/tree/code), [circuit-engineering](https://github.com/loona2776/Fan/tree/circuit-engineering), [math](https://github.com/loona2776/Fan/tree/math)
 
 </div>
 
