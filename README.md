@@ -9,7 +9,9 @@ About of a **component table** in branch [circuit-engineering](https://github.co
 
 # Circuit of regulator 
 
+<p align="center">
 <img width="480" height="375" alt="Schematic regulator" src="https://github.com/user-attachments/assets/98b0acff-da25-4d45-800d-649ae908add1" />
+</p>
 
 The feedback signal enters the regulator, passes through three parts and goes to the output.
 
