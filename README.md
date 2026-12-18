@@ -4,7 +4,9 @@ This project was developed by amateur students. All information is located in th
 Here will be presented by minimum information necessary for understanding.
 
 <div align="center">
+  
 [Body](https://github.com/loona2776/Fan/tree/body) [Code](https://github.com/loona2776/Fan/tree/code)
+
 </div>
 
 # Schematic DeskFan:
