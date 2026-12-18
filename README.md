@@ -2,6 +2,8 @@
 This project was developed by amateur students. All information is located in the relevant branches of the project. 
 Here will be presented by minimum information necessary for understanding.
 
+[Body](https://github.com/loona2776/Fan/tree/body) [Code](https://github.com/loona2776/Fan/tree/code)
+
 # Schematic DeskFan:
 <img width="1169" height="827" alt="СхемаUpDate" src="https://github.com/loona2776/Fan/blob/circuit-engineering/Schematic.png" />
 
